@@ -1,0 +1,3 @@
+# Optional native macOS Accessibility target discovery for aim_assist.py
+pyobjc-framework-Cocoa
+pyobjc-framework-Quartz
