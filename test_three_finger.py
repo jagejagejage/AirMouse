@@ -69,6 +69,14 @@ class ForwardPoseClassifierTests(unittest.TestCase):
                                       visibility=1.0)
         self.assertFalse(classify_forward_three_finger(hand).detected)
 
+    def test_rejected_pose_exposes_gate_metrics_for_live_diagnosis(self):
+        pose = classify_forward_three_finger(
+            forward_hand(index=True, middle=True, ring=False))
+        self.assertFalse(pose.detected)
+        self.assertTrue(pose.reason)
+        for metric in ("core", "min", "palm", "pinky", "thumb", "pinch"):
+            self.assertIn(metric, pose.details)
+
 
 class ThreeFingerSwipeTests(unittest.TestCase):
     @staticmethod
@@ -176,6 +184,18 @@ class ThreeFingerSwipeTests(unittest.TestCase):
         dispatch_space_switch("left", SimpleNamespace(Key=Key, Controller=Controller))
         self.assertEqual(calls, [("press", "ctrl"), ("press", "left"),
                                  ("release", "left"), ("release", "ctrl")])
+
+    def test_recognition_is_reported_as_pending_dispatch_not_already_sent(self):
+        gesture = ThreeFingerSwipe()
+        self.arm(gesture)
+        action = None
+        for offset in (.04, .08, .12, .16):
+            action = gesture.update(pose_at(.5 + offset)) or action
+            if action:
+                break
+        self.assertEqual(action, "right")
+        self.assertEqual(gesture.suppression_reason,
+                         "swipe recognized; shortcut dispatch pending")
 
 
 if __name__ == "__main__":

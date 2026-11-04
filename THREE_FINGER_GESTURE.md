@@ -60,9 +60,13 @@ Keyboard Shortcuts > Mission Control**. No private macOS APIs are used.
    both with G off and after a pose release. Toggle G off during ARMING and
    during SWIPING to confirm that the pending action is cancelled.
 
-The D rows expose ON/OFF, tracking status, forward pose score/reason, normalized
+The D rows expose ON/OFF, tracking status, forward pose score/reason, and
+classifier gate metrics (core finger score, weakest finger, palm orientation,
+pinky relaxation, thumb gap, and pinch gate). They also show normalized
 horizontal displacement, recognized direction, IDLE/ARMING/ARMED/SWIPING/FIRED/
-RESET state, last Space action, and suppression or tracking-loss reason.
+RESET state, and whether scroll was a candidate, active, or owned by the
+three-finger gesture. Shortcut status distinguishes pending, sent, and failed
+dispatches; a recognized swipe is no longer labeled as sent before pynput runs.
 
 ## Automated evidence and limitations
 

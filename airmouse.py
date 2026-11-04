@@ -638,6 +638,8 @@ def main():
     three_finger_swipe = three_finger_feature.swipe
     forward_pose = None
     three_finger_action = "none"
+    three_finger_dispatch_status = "idle"
+    three_finger_scroll_status = "not evaluated"
     aim_assist = AimAssist()
     target_lock = TargetLock(aim_assist)
     lock_overlay_state = "NO TARGET"
@@ -725,6 +727,7 @@ def main():
                     THREE_FINGER_TOGGLE_REQUESTED.clear()
                     three_finger_enabled = three_finger_feature.toggle()
                     forward_pose = three_finger_feature.pose
+                    three_finger_dispatch_status = "idle"
                     print(f"Three-finger Space switching {'ON' if three_finger_enabled else 'OFF'}")
 
                 if result.multi_hand_landmarks:
@@ -738,10 +741,13 @@ def main():
                         landmarks, thumb_index_separation=separation)
                     forward_pose = three_finger_feature.pose
                     if three_finger_action:
+                        three_finger_dispatch_status = f"pending {three_finger_action}"
                         try:
                             dispatch_space_switch(three_finger_action, keyboard)
+                            three_finger_dispatch_status = f"sent {three_finger_action}"
                             print(f"Space switch dispatched: {three_finger_action}")
                         except Exception as exc:
+                            three_finger_dispatch_status = f"FAILED {type(exc).__name__}: {exc}"
                             three_finger_swipe.last_action = f"ERROR: {type(exc).__name__}"
                             print(f"Space switch dispatch failed: {type(exc).__name__}: {exc}")
                     three_finger_suppressed = (three_finger_enabled and
@@ -760,6 +766,10 @@ def main():
                         changed_mode = scroll_gesture.update(scroll_candidate)
                     scroll_mode = (scroll_enabled and CONTROL_ENABLED.is_set() and
                                    scroll_gesture.active)
+                    three_finger_scroll_status = (
+                        f"candidate {'YES' if scroll_candidate else 'NO'}; "
+                        f"mode {'ACTIVE' if scroll_mode else 'OFF'}; "
+                        f"owner {'three-finger' if three_finger_suppressed else 'scroll' if scroll_mode else 'none'}")
                     if changed_mode:
                         scroll_motion.rebase(finger_extension)
                         motion.rebase()
@@ -964,6 +974,7 @@ def main():
                         click_threshold_crossed = False
                 else:
                     forward_pose = None
+                    three_finger_scroll_status = "no hand; scroll inactive"
                     three_finger_feature.update(None, tracking=False)
                     three_finger_suppressed = (three_finger_enabled and
                                                three_finger_swipe.suppress_conflicting_actions)
@@ -1110,6 +1121,13 @@ def main():
                                 (12, 358), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 220, 40), 1)
                     cv2.putText(frame, f"Suppression: {(three_finger_swipe.suppression_reason or 'none')[:100]}",
                                 (12, 374), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (255, 220, 40), 1)
+                    pose_details = forward_pose.details if forward_pose else "no classifier result"
+                    cv2.putText(frame, f"Pose metrics: {pose_details[:110]}",
+                                (12, 390), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (255, 220, 40), 1)
+                    cv2.putText(frame, f"Gesture arbitration: {three_finger_scroll_status[:110]}",
+                                (12, 406), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (255, 220, 40), 1)
+                    cv2.putText(frame, f"Shortcut dispatch: {three_finger_dispatch_status[:110]}",
+                                (12, 422), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (255, 220, 40), 1)
                     cv2.putText(frame, f"Region {motion.region_size:.2f} | Sens {motion.sensitivity:.2f} | Speed {motion.speed:.3f}/s | Accel {'ON' if motion.acceleration_enabled else 'OFF'}",
                                 (12, 154), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 220, 40), 1)
                     cv2.putText(frame, f"Pinch state {pinch_detector.state} | frozen {locked_x}, {locked_y}",

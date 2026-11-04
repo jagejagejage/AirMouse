@@ -54,6 +54,7 @@ class ForwardPose:
     palm_center: tuple | None
     palm_width: float
     reason: str
+    details: str = ""
 
 
 def classify_forward_three_finger(landmarks, *, threshold=FORWARD_POSE_THRESHOLD,
@@ -120,7 +121,10 @@ def classify_forward_three_finger(landmarks, *, threshold=FORWARD_POSE_THRESHOLD
               "pinky extended" if pinky_relaxed < 0.30 else
               "thumb-index too close" if thumb_gap < 0.18 or not pinch_clear else
               "three forward fingers not established")
-    return ForwardPose(detected, confidence, palm_center, palm_width, reason)
+    details = (f"core {core_score:.2f} min {min(extended):.2f} palm {palm_orientation:.2f} "
+               f"pinky {pinky_relaxed:.2f} thumb {thumb_gap:.2f} "
+               f"pinch {'clear' if pinch_clear else 'blocked'}")
+    return ForwardPose(detected, confidence, palm_center, palm_width, reason, details)
 
 
 class ThreeFingerSwipe:
@@ -234,7 +238,7 @@ class ThreeFingerSwipe:
             self.state = self.FIRED
             self.last_action = self.direction
             self.release_frames = 0
-            self.suppression_reason = "Space shortcut dispatched; return movement consumed"
+            self.suppression_reason = "swipe recognized; shortcut dispatch pending"
             return self.direction
         return None
 
